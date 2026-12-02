@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Albertros helps people find jobs and helps employers connect with talent worldwide.">
+  <title>Albertros | Find Your Opportunity</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="#">Albertros<span>.</span></a>
+    <nav>
+      <a href="#jobs">Find jobs</a>
+      <a href="#post-job">Employers</a>
+      <button id="authButton" class="button outline">Sign in</button>
+      <button id="logoutButton" class="button hidden">Log out</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">OPPORTUNITY HAS NO BORDERS</p>
+        <h1>Your next opportunity<br>starts <span>here.</span></h1>
+        <p class="hero-text">Discover opportunities, build experience and take the next step in your career with Albertros.</p>
+        <a href="#jobs" class="button primary">Explore jobs</a>
+      </div>
+      <div class="hero-card">
+        <div class="hero-icon">✦</div>
+        <h3>A fresh start begins with one opportunity.</h3>
+        <p>Find opportunities that match your ambitions.</p>
+      </div>
+    </section>
+
+    <section class="search-section" id="jobs">
+      <h2>Find your next job</h2>
+      <p>Search opportunities from employers.</p>
+      <div class="search-bar">
+        <input id="searchInput" type="search" placeholder="Job title, company or keyword">
+        <input id="locationInput" type="search" placeholder="Location">
+        <button class="button primary" id="searchButton">Search</button>
+      </div>
+      <div id="jobList" class="job-grid">
+        <p>Loading opportunities...</p>
+      </div>
+    </section>
+
+    <section class="section" id="post-job">
+      <div>
+        <p class="eyebrow">FOR EMPLOYERS</p>
+        <h2>Find people ready to work.</h2>
+        <p>Connect with jobseekers and share your opportunities with the Albertros community.</p>
+      </div>
+      <button class="button primary" id="employerButton">Employer access</button>
+    </section>
+
+    <section class="section dashboard hidden" id="dashboard">
+      <h2>Your dashboard</h2>
+      <p id="welcomeText"></p>
+
+      <div id="employerPanel" class="hidden">
+        <h3>Post a job</h3>
+        <form id="jobForm">
+          <input id="jobTitle" placeholder="Job title" required>
+          <input id="companyName" placeholder="Company name" required>
+          <input id="jobLocation" placeholder="Location" required>
+          <select id="employmentType" required>
+            <option value="">Employment type</option>
+            <option value="Full-time">Full-time</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Contract">Contract</option>
+            <option value="Temporary">Temporary</option>
+            <option value="Internship">Internship</option>
+          </select>
+          <textarea id="jobDescription" placeholder="Describe the job and requirements" required></textarea>
+          <button class="button primary" type="submit">Publish job</button>
+        </form>
+        <h3>Applications received</h3>
+        <div id="receivedApplications"></div>
+      </div>
+
+      <div id="jobseekerPanel" class="hidden">
+        <h3>My applications</h3>
+        <div id="myApplications"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="authModal">
+    <div class="modal-box">
+      <button class="close" id="closeModal">×</button>
+      <h2 id="authTitle">Welcome to Albertros</h2>
+      <p id="authDescription">Sign in to continue.</p>
+      <form id="authForm">
+        <input id="fullName" placeholder="Full name" class="hidden">
+        <input id="authEmail" type="email" placeholder="Email address" required>
+        <input id="authPassword" type="password" placeholder="Password (at least 6 characters)" minlength="6" required>
+        <button class="button primary full" id="authSubmit" type="submit">Sign in</button>
+      </form>
+      <p class="switch-auth" id="switchAuth">New here? <button id="switchButton">Create an account</button></p>
+      <p id="authMessage" class="message"></p>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="applyModal">
+    <div class="modal-box">
+      <button class="close" id="closeApply">×</button>
+      <h2>Apply for this job</h2>
+      <p id="applyJobTitle"></p>
+      <form id="applyForm">
+        <textarea id="applicationMessage" placeholder="Introduce yourself and explain why you're interested (optional)"></textarea>
+        <button class="button primary full" type="submit">Submit application</button>
+      </form>
+      <p id="applyMessage" class="message"></p>
+    </div>
+  </div>
+
+  <footer>
+    <a class="logo" href="#">Albertros<span>.</span></a>
+    <p>Connecting people with opportunities worldwide.</p>
+    <small>© 2026 Albertros. All rights reserved.</small>
+  </footer>
+</body>
+</html>
