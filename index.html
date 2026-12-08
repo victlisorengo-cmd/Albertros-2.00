@@ -62,12 +62,13 @@
       <h2>Your dashboard</h2>
       <p id="welcomeText"></p>
 
-      <div id="employerPanel" class="hidden">
-        <h3>Post a job</h3>
+      <div id="jobSubmissionPanel">
+        <h3>Submit a job for approval</h3>
+        <p>Every job is reviewed by the Albertros administrator before it appears publicly.</p>
         <form id="jobForm">
-          <input id="jobTitle" placeholder="Job title" required>
-          <input id="companyName" placeholder="Company name" required>
-          <input id="jobLocation" placeholder="Location" required>
+          <input id="jobTitle" placeholder="Job title" minlength="2" maxlength="100" required>
+          <input id="companyName" placeholder="Company name" minlength="2" maxlength="100" required>
+          <input id="jobLocation" placeholder="Location" minlength="2" maxlength="100" required>
           <select id="employmentType" required>
             <option value="">Employment type</option>
             <option value="Full-time">Full-time</option>
@@ -76,11 +77,22 @@
             <option value="Temporary">Temporary</option>
             <option value="Internship">Internship</option>
           </select>
-          <textarea id="jobDescription" placeholder="Describe the job and requirements" required></textarea>
-          <button class="button primary" type="submit">Publish job</button>
+          <textarea id="jobDescription" placeholder="Describe the job and requirements (at least 10 characters)" minlength="10" maxlength="5000" required></textarea>
+          <button class="button primary" type="submit">Send for approval</button>
         </form>
+        <h3>My submitted jobs</h3>
+        <div id="myJobSubmissions"></div>
+      </div>
+
+      <div id="employerPanel" class="hidden">
         <h3>Applications received</h3>
         <div id="receivedApplications"></div>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <h3>Administrator — job approvals</h3>
+        <p>Review submitted jobs. Approving publishes the job on the public job board.</p>
+        <div id="adminSubmissions">Loading submissions...</div>
       </div>
 
       <div id="jobseekerPanel" class="hidden">
