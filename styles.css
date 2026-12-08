@@ -194,6 +194,19 @@ input:focus, textarea:focus, select:focus {
 
 .application-card select { max-width: 220px; }
 
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.admin-actions .button { min-width: 130px; }
+
+#adminPanel > p, #jobSubmissionPanel > p {
+  color: var(--muted);
+}
+
 .modal {
   position: fixed;
   inset: 0;
