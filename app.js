@@ -197,7 +197,8 @@ $("authForm").onsubmit = async event => {
       email,
       password,
       options: {
-        data: { full_name: $("fullName").value.trim() }
+        data: { full_name: $("fullName").value.trim() },
+        emailRedirectTo: "https://albertros-2-00.onrender.com"
       }
     });
   } else {
