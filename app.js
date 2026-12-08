@@ -57,10 +57,6 @@ $("employerButton").onclick = () => {
     showMessage("authMessage", "Sign in first. Employer accounts require approval.");
     return;
   }
-  if (currentProfile?.role !== "employer") {
-    alert("Employer access is currently restricted to approved employer accounts. Please contact Albertros to request approval.");
-    return;
-  }
   $("dashboard").classList.remove("hidden");
   $("dashboard").scrollIntoView({ behavior: "smooth" });
 };
@@ -98,13 +94,18 @@ async function updateAccountUI() {
     "Welcome, " + (currentProfile.full_name || currentUser.email);
 
   const isEmployer = currentProfile.role === "employer";
+  const isAdmin = currentProfile.role === "admin";
   $("employerPanel").classList.toggle("hidden", !isEmployer);
-  $("jobseekerPanel").classList.toggle("hidden", isEmployer);
+  $("jobseekerPanel").classList.toggle("hidden", isEmployer || isAdmin);
+  $("jobSubmissionPanel").classList.toggle("hidden", isAdmin);
+  $("adminPanel").classList.toggle("hidden", !isAdmin);
 
-  if (isEmployer) {
-    loadEmployerApplications();
+  if (isAdmin) {
+    loadAdminSubmissions();
   } else {
-    loadMyApplications();
+    loadMyJobSubmissions();
+    if (isEmployer) loadEmployerApplications();
+    else loadMyApplications();
   }
 }
 
@@ -222,31 +223,31 @@ $("authForm").onsubmit = async event => {
 $("jobForm").onsubmit = async event => {
   event.preventDefault();
 
-  if (currentProfile?.role !== "employer") {
-    alert("Only approved employers can post jobs.");
+  if (!currentUser || !currentProfile) {
+    alert("Please sign in before submitting a job.");
     return;
   }
 
-  const job = {
-    employer_id: currentUser.id,
+  const submission = {
+    submitted_by: currentUser.id,
     title: $("jobTitle").value.trim(),
     company: $("companyName").value.trim(),
     location: $("jobLocation").value.trim(),
     employment_type: $("employmentType").value,
     description: $("jobDescription").value.trim(),
-    status: "active"
+    contact_email: currentUser.email
   };
 
-  const { error } = await db.from("jobs").insert(job);
+  const { error } = await db.from("job_submissions").insert(submission);
 
   if (error) {
-    alert("Could not publish job: " + error.message);
+    alert("Could not submit the job: " + error.message);
     return;
   }
 
-  alert("Your job has been published!");
+  alert("Job submitted. It will appear publicly after administrator approval.");
   $("jobForm").reset();
-  await loadJobs();
+  await loadMyJobSubmissions();
 };
 
 $("applyForm").onsubmit = async event => {
@@ -300,6 +301,120 @@ async function loadMyApplications() {
       </div>
     `).join("")
     : "<p>You haven't applied for any jobs yet.</p>";
+}
+
+async function loadMyJobSubmissions() {
+  if (!currentUser) return;
+  const { data, error } = await db
+    .from("job_submissions")
+    .select("id, title, company, location, status, review_note, created_at")
+    .eq("submitted_by", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("myJobSubmissions").textContent = "Could not load your job submissions.";
+    return;
+  }
+
+  $("myJobSubmissions").innerHTML = data.length
+    ? data.map(item => `
+      <div class="application-card">
+        <strong>${safe(item.title)} — ${safe(item.company)}</strong>
+        <p>${safe(item.location)} · Status: <strong>${safe(item.status)}</strong></p>
+        ${item.review_note ? `<p>${safe(item.review_note)}</p>` : ""}
+      </div>
+    `).join("")
+    : "<p>You have not submitted any jobs yet.</p>";
+}
+
+async function loadAdminSubmissions() {
+  const { data, error } = await db
+    .from("job_submissions")
+    .select("id, submitted_by, title, company, location, employment_type, description, contact_email, status, created_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    $("adminSubmissions").textContent = "Could not load submissions: " + error.message;
+    return;
+  }
+
+  if (!data.length) {
+    $("adminSubmissions").innerHTML = "<p>No jobs are waiting for approval.</p>";
+    return;
+  }
+
+  $("adminSubmissions").innerHTML = data.map(item => `
+    <article class="application-card">
+      <h4>${safe(item.title)} — ${safe(item.company)}</h4>
+      <p>${safe(item.location)} · ${safe(item.employment_type)}</p>
+      <p>${safe(item.description)}</p>
+      <p>Contact: ${safe(item.contact_email)}</p>
+      <p>Submitted: ${new Date(item.created_at).toLocaleString()}</p>
+      <div class="admin-actions">
+        <button class="button primary" data-approve="${safe(item.id)}">Approve & publish</button>
+        <button class="button outline" data-reject="${safe(item.id)}">Reject</button>
+      </div>
+    </article>
+  `).join("");
+
+  document.querySelectorAll("[data-approve]").forEach(button => {
+    button.onclick = () => approveSubmission(button.dataset.approve, data);
+  });
+  document.querySelectorAll("[data-reject]").forEach(button => {
+    button.onclick = () => rejectSubmission(button.dataset.reject);
+  });
+}
+
+async function approveSubmission(id, submissions) {
+  const item = submissions.find(row => row.id === id);
+  if (!item || currentProfile?.role !== "admin") return;
+  if (!confirm("Approve and publish this job?")) return;
+
+  const { error: publishError } = await db.from("jobs").insert({
+    employer_id: item.submitted_by,
+    title: item.title,
+    company: item.company,
+    location: item.location,
+    employment_type: item.employment_type,
+    description: item.description,
+    status: "active"
+  });
+
+  if (publishError) {
+    alert("The job was not published: " + publishError.message);
+    return;
+  }
+
+  const { error: reviewError } = await db
+    .from("job_submissions")
+    .update({ status: "approved", reviewed_at: new Date().toISOString(), review_note: "Approved and published." })
+    .eq("id", id);
+
+  if (reviewError) {
+    alert("The job was published, but the submission status could not be updated. Please contact technical support before retrying.");
+    await loadJobs();
+    return;
+  }
+
+  alert("Approved. The job is now live on Albertros.");
+  await loadAdminSubmissions();
+  await loadJobs();
+}
+
+async function rejectSubmission(id) {
+  if (currentProfile?.role !== "admin") return;
+  const note = prompt("Reason for rejection (optional):") || "Not approved.";
+  const { error } = await db
+    .from("job_submissions")
+    .update({ status: "rejected", reviewed_at: new Date().toISOString(), review_note: note })
+    .eq("id", id);
+
+  if (error) {
+    alert("Could not reject this submission: " + error.message);
+    return;
+  }
+  await loadAdminSubmissions();
 }
 
 async function loadEmployerApplications() {
