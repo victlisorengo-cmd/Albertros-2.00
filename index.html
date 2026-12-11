@@ -82,7 +82,9 @@
             <option value="Internship">Internship</option>
           </select>
           <textarea id="jobDescription" placeholder="Describe the job and requirements (at least 10 characters)" minlength="10" maxlength="5000" required></textarea>
-          <input id="applicationUrl" type="url" placeholder="Company application link (optional; https://...)">
+          <label for="applicationUrl">Company application page (required)</label>
+          <input id="applicationUrl" type="url" placeholder="https://company.com/careers/apply" required>
+          <small>Applicants will be redirected to this website to complete their application.</small>
           <button class="button primary" type="submit">Send for approval</button>
         </form>
         <h3>My submitted jobs</h3>
