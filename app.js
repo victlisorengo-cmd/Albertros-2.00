@@ -164,7 +164,7 @@ async function loadJobs() {
       <p>${safe((job.description || "").slice(0, 150))}</p>
       ${job.application_url
         ? `<a class="button primary" href="${safe(job.application_url)}" target="_blank" rel="noopener noreferrer">Apply on company website</a>`
-        : `<button class="button primary" data-apply="${safe(job.id)}">Apply now</button>`}
+        : `<button class="button outline" disabled type="button">Application link unavailable</button>`}
     </article>
   `).join("");
 
@@ -244,8 +244,8 @@ $("jobForm").onsubmit = async event => {
   }
 
   const applicationUrl = $("applicationUrl").value.trim();
-  if (applicationUrl && !/^https:\/\//i.test(applicationUrl)) {
-    alert("Please enter a secure company application link starting with https://");
+  if (!applicationUrl || !/^https:\/\//i.test(applicationUrl)) {
+    alert("A company application link is required. Please enter a valid secure link starting with https://");
     return;
   }
 
