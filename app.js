@@ -162,9 +162,9 @@ async function loadJobs() {
         ${safe(job.location)} · ${safe(job.employment_type)}
       </div>
       <p>${safe((job.description || "").slice(0, 150))}</p>
-      <button class="button primary" data-apply="${safe(job.id)}">
-        Apply now
-      </button>
+      ${job.application_url
+        ? `<a class="button primary" href="${safe(job.application_url)}" target="_blank" rel="noopener noreferrer">Apply on company website</a>`
+        : `<button class="button primary" data-apply="${safe(job.id)}">Apply now</button>`}
     </article>
   `).join("");
 
@@ -189,6 +189,8 @@ function openApplication(jobId, jobs) {
 
   $("applyJobTitle").textContent =
     selectedJob.title + " at " + selectedJob.company;
+  $("applicantEmail").value = currentUser.email || "";
+  $("applicantPhone").value = "";
   $("applyModal").classList.remove("hidden");
   showMessage("applyMessage", "");
 }
@@ -241,6 +243,12 @@ $("jobForm").onsubmit = async event => {
     return;
   }
 
+  const applicationUrl = $("applicationUrl").value.trim();
+  if (applicationUrl && !/^https:\/\//i.test(applicationUrl)) {
+    alert("Please enter a secure company application link starting with https://");
+    return;
+  }
+
   const submission = {
     submitted_by: currentUser.id,
     title: $("jobTitle").value.trim(),
@@ -248,7 +256,8 @@ $("jobForm").onsubmit = async event => {
     location: $("jobLocation").value.trim(),
     employment_type: $("employmentType").value,
     description: $("jobDescription").value.trim(),
-    contact_email: currentUser.email
+    contact_email: currentUser.email,
+    application_url: applicationUrl || null
   };
 
   const { error } = await db.from("job_submissions").insert(submission);
@@ -268,10 +277,18 @@ $("applyForm").onsubmit = async event => {
 
   if (!currentUser || !selectedJob) return;
 
+  const applicantPhone = $("applicantPhone").value.trim();
+  if (applicantPhone.length < 7) {
+    showMessage("applyMessage", "Please enter a valid phone number so the employer can contact you.");
+    return;
+  }
+
   const application = {
     job_id: selectedJob.id,
     applicant_id: currentUser.id,
-    message: $("applicationMessage").value.trim()
+    message: $("applicationMessage").value.trim(),
+    applicant_email: currentUser.email,
+    applicant_phone: applicantPhone
   };
 
   const { error } = await db.from("applications").insert(application);
@@ -343,7 +360,7 @@ async function loadMyJobSubmissions() {
 async function loadAdminSubmissions() {
   const { data, error } = await db
     .from("job_submissions")
-    .select("id, submitted_by, title, company, location, employment_type, description, contact_email, status, created_at")
+    .select("id, submitted_by, title, company, location, employment_type, description, contact_email, application_url, status, created_at")
     .eq("status", "pending")
     .order("created_at", { ascending: true });
 
@@ -363,6 +380,7 @@ async function loadAdminSubmissions() {
       <p>${safe(item.location)} · ${safe(item.employment_type)}</p>
       <p>${safe(item.description)}</p>
       <p>Contact: ${safe(item.contact_email)}</p>
+      ${item.application_url ? `<p>External application link: ${safe(item.application_url)}</p>` : ""}
       <p>Submitted: ${new Date(item.created_at).toLocaleString()}</p>
       <div class="admin-actions">
         <button class="button primary" data-approve="${safe(item.id)}">Approve & publish</button>
@@ -391,6 +409,7 @@ async function approveSubmission(id, submissions) {
     location: item.location,
     employment_type: item.employment_type,
     description: item.description,
+    application_url: item.application_url || null,
     status: "active"
   });
 
@@ -433,7 +452,7 @@ async function rejectSubmission(id) {
 async function loadEmployerApplications() {
   const { data, error } = await db
     .from("applications")
-    .select("id, status, message, created_at, jobs!inner(title, employer_id), profiles!applications_applicant_id_fkey(full_name)")
+    .select("id, status, message, applicant_email, applicant_phone, created_at, jobs!inner(title, employer_id), profiles!applications_applicant_id_fkey(full_name)")
     .eq("jobs.employer_id", currentUser.id)
     .order("created_at", { ascending: false });
 
@@ -449,6 +468,8 @@ async function loadEmployerApplications() {
       <div class="application-card">
         <strong>${safe(app.profiles?.full_name || "Applicant")}</strong>
         <p>Job: ${safe(app.jobs?.title || "")}</p>
+        <p>Email: ${safe(app.applicant_email || "Not provided")}</p>
+        <p>Phone: ${safe(app.applicant_phone || "Not provided")}</p>
         <p>${safe(app.message || "No introduction provided.")}</p>
         <p>Current status: ${safe(app.status)}</p>
         <select data-status="${safe(app.id)}">
