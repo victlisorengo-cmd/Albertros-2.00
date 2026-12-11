@@ -399,39 +399,53 @@ async function loadAdminSubmissions() {
 
 async function approveSubmission(id, submissions) {
   const item = submissions.find(row => row.id === id);
-  if (!item || currentProfile?.role !== "admin") return;
+  if (!item || currentProfile?.role !== "admin") {
+    alert("Administrator access is required.");
+    return;
+  }
   if (!confirm("Approve and publish this job?")) return;
 
-  const { error: publishError } = await db.from("jobs").insert({
-    employer_id: item.submitted_by,
-    title: item.title,
-    company: item.company,
-    location: item.location,
-    employment_type: item.employment_type,
-    description: item.description,
-    application_url: item.application_url || null,
-    status: "active"
-  });
-
-  if (publishError) {
-    alert("The job was not published: " + publishError.message);
-    return;
+  const button = document.querySelector(`[data-approve="${CSS.escape(id)}"]`);
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Publishing...";
   }
 
-  const { error: reviewError } = await db
-    .from("job_submissions")
-    .update({ status: "approved", reviewed_at: new Date().toISOString(), review_note: "Approved and published." })
-    .eq("id", id);
+  try {
+    const { data: newJobId, error } = await db.rpc("approve_job_submission", {
+      submission_id: id
+    });
 
-  if (reviewError) {
-    alert("The job was published, but the submission status could not be updated. Please contact technical support before retrying.");
+    if (error) {
+      console.error("Job approval failed:", error);
+      alert("Approval failed: " + error.message + (error.code ? " (Code: " + error.code + ")" : ""));
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Approve & publish";
+      }
+      return;
+    }
+
+    if (!newJobId) {
+      alert("Approval returned no job ID. Refresh the page and check the job list before trying again.");
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Approve & publish";
+      }
+      return;
+    }
+
+    alert("Approved. The job is now live on Albertros.");
+    await loadAdminSubmissions();
     await loadJobs();
-    return;
+  } catch (error) {
+    console.error("Unexpected approval error:", error);
+    alert("Unexpected approval error: " + (error?.message || String(error)));
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Approve & publish";
+    }
   }
-
-  alert("Approved. The job is now live on Albertros.");
-  await loadAdminSubmissions();
-  await loadJobs();
 }
 
 async function rejectSubmission(id) {
