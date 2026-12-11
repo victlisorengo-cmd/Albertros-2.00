@@ -61,6 +61,17 @@ $("employerButton").onclick = () => {
   $("dashboard").scrollIntoView({ behavior: "smooth" });
 };
 
+async function loadNotifications() {
+  if (!currentUser) return;
+  const result = await db.from('notifications').select('id,type,title,message,is_read,created_at').eq('user_id', currentUser.id).order('created_at', {ascending:false}).limit(30);
+  if (result.error) { $('notificationList').textContent = 'Notifications are temporarily unavailable.'; return; }
+  const data = result.data || [];
+  const unread = data.filter(n => !n.is_read).length;
+  $('unreadCount').textContent = unread ? '(' + unread + ' unread)' : '(all caught up)';
+  $('notificationList').innerHTML = data.length ? data.map(n => '<article class="application-card"><strong>' + safe(n.title) + '</strong><p>' + safe(n.message) + '</p><small>' + new Date(n.created_at).toLocaleString() + '</small>' + (n.is_read ? '' : '<button class="button outline" data-notification-read="' + safe(n.id) + '">Mark as read</button>') + '</article>').join('') : '<p>No notifications yet.</p>';
+  document.querySelectorAll('[data-notification-read]').forEach(button => { button.onclick = async () => { const r = await db.from('notifications').update({is_read:true}).eq('id',button.dataset.notificationRead).eq('user_id',currentUser.id); if (r.error) alert('Could not update notification.'); else loadNotifications(); }; });
+}
+
 async function loadProfile() {
   const { data, error } = await db
     .from("profiles")
@@ -88,6 +99,8 @@ async function updateAccountUI() {
   await loadProfile();
 
   if (!currentProfile) return;
+  if (currentProfile.account_status === "suspended") { $("dashboard").classList.add("hidden"); alert("This Albertros account is suspended. Please contact support."); return; }
+  await loadNotifications();
 
   $("dashboard").classList.remove("hidden");
   $("welcomeText").textContent =
@@ -198,8 +211,7 @@ $("authForm").onsubmit = async event => {
       password,
       options: {
         data: { full_name: $("fullName").value.trim() },
-        emailRedirectTo: "https://albertros-2-00.onrender.com"
-      }
+        }
     });
   } else {
     result = await db.auth.signInWithPassword({ email, password });
@@ -211,7 +223,7 @@ $("authForm").onsubmit = async event => {
   }
 
   if (isSignup && !result.data.session) {
-    showMessage("authMessage", "Account created. Check your email to confirm your account, then sign in.");
+    showMessage("authMessage", "Account created, but Supabase still requires email confirmation. The internal-only setup is not complete yet.");
     return;
   }
 
