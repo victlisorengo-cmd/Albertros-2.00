@@ -201,38 +201,74 @@ $("closeApply").onclick = () => {
 
 $("authForm").onsubmit = async event => {
   event.preventDefault();
+
+  const submitButton = $("authSubmit");
+  submitButton.disabled = true;
+  submitButton.textContent = isSignup ? "Creating account..." : "Signing in...";
   showMessage("authMessage", "Please wait...");
 
-  const email = $("authEmail").value.trim();
+  const email = $("authEmail").value.trim().toLowerCase();
   const password = $("authPassword").value;
   let result;
 
-  if (isSignup) {
-    result = await db.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: $("fullName").value.trim() },
+  try {
+    if (isSignup) {
+      const fullName = $("fullName").value.trim();
+      if (fullName.length < 2) {
+        showMessage("authMessage", "Please enter your full name (at least 2 characters).");
+        return;
+      }
+
+      result = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName }
         }
-    });
-  } else {
-    result = await db.auth.signInWithPassword({ email, password });
-  }
+      });
 
-  if (result.error) {
-    showMessage("authMessage", result.error.message);
-    return;
-  }
+      if (result.error) {
+        showMessage("authMessage", result.error.message);
+        return;
+      }
 
-  if (isSignup && !result.data.session) {
-    showMessage("authMessage", "Account created, but Supabase still requires email confirmation. The internal-only setup is not complete yet.");
-    return;
-  }
+      // Supabase deliberately returns an obfuscated user for an existing
+      // account in some confirmation configurations. Do not tell users
+      // that a duplicate account was successfully created.
+      if (result.data.user && Array.isArray(result.data.user.identities) &&
+          result.data.user.identities.length === 0) {
+        showMessage("authMessage", "We couldn't create a new account with this email. It may already be registered. Please sign in, or try another email address.");
+        return;
+      }
 
-  closeAuth();
-  currentUser = result.data.user;
-  await updateAccountUI();
-  await loadJobs();
+      if (!result.data.user) {
+        showMessage("authMessage", "We couldn't confirm the account request. Please try again in a moment.");
+        return;
+      }
+
+      if (!result.data.session) {
+        showMessage("authMessage", "Your account has been created. Check your inbox (and spam folder) for the confirmation email. Confirm your email, then return here and sign in. If no email arrives, wait a minute before trying again.");
+        return;
+      }
+    } else {
+      result = await db.auth.signInWithPassword({ email, password });
+      if (result.error) {
+        showMessage("authMessage", result.error.message);
+        return;
+      }
+    }
+
+    closeAuth();
+    currentUser = result.data.user;
+    await updateAccountUI();
+    await loadJobs();
+  } catch (error) {
+    console.error("Account authentication failed:", error);
+    showMessage("authMessage", error?.message || "Something went wrong. Please check your connection and try again.");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = isSignup ? "Create account" : "Sign in";
+  }
 };
 
 $("jobForm").onsubmit = async event => {
