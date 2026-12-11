@@ -82,6 +82,7 @@
             <option value="Internship">Internship</option>
           </select>
           <textarea id="jobDescription" placeholder="Describe the job and requirements (at least 10 characters)" minlength="10" maxlength="5000" required></textarea>
+          <input id="applicationUrl" type="url" placeholder="Company application link (optional; https://...)">
           <button class="button primary" type="submit">Send for approval</button>
         </form>
         <h3>My submitted jobs</h3>
@@ -128,7 +129,11 @@
       <h2>Apply for this job</h2>
       <p id="applyJobTitle"></p>
       <form id="applyForm">
-        <textarea id="applicationMessage" placeholder="Introduce yourself and explain why you're interested (optional)"></textarea>
+        <label for="applicantEmail">Your email address</label>
+        <input id="applicantEmail" type="email" readonly>
+        <label for="applicantPhone">Your phone number</label>
+        <input id="applicantPhone" type="tel" placeholder="Include country code, e.g. +254..." required minlength="7" maxlength="30">
+        <textarea id="applicationMessage" placeholder="Introduce yourself and explain why you're interested (optional)" maxlength="2000"></textarea>
         <button class="button primary full" type="submit">Submit application</button>
       </form>
       <p id="applyMessage" class="message"></p>
