@@ -18,6 +18,15 @@ function safe(value) {
   })[char]);
 }
 
+function safeApplicationUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function showMessage(id, message) {
   $(id).textContent = message;
 }
@@ -162,8 +171,8 @@ async function loadJobs() {
         ${safe(job.location)} · ${safe(job.employment_type)}
       </div>
       <p>${safe((job.description || "").slice(0, 150))}</p>
-      ${job.application_url
-        ? `<a class="button primary" href="${safe(job.application_url)}" target="_blank" rel="noopener noreferrer">Apply on company website</a>`
+      ${safeApplicationUrl(job.application_url)
+        ? `<a class="button primary" href="${safe(safeApplicationUrl(job.application_url))}" target="_blank" rel="noopener noreferrer">Apply on company website</a>`
         : `<button class="button outline" disabled type="button">Application link unavailable</button>`}
     </article>
   `).join("");
@@ -223,7 +232,8 @@ $("authForm").onsubmit = async event => {
         email,
         password,
         options: {
-          data: { full_name: fullName }
+          data: { full_name: fullName },
+          emailRedirectTo: "https://albertros-2-00.onrender.com/"
         }
       });
 
